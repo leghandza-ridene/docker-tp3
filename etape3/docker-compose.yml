@@ -1,0 +1,46 @@
+version: '3.8'
+
+services:
+  data:
+    image: mariadb:10.11
+    container_name: data
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: rootpassword
+    volumes:
+      - ../etape2/src:/docker-entrypoint-initdb.d:ro
+    networks:
+      - tp-net
+
+  script:
+    build:
+      context: ../etape2
+      dockerfile: Dockerfile
+    image: my-php-fpm
+    container_name: script
+    restart: unless-stopped
+    volumes:
+      - ../etape2/src:/app:rw
+    networks:
+      - tp-net
+
+  http:
+    image: nginx:alpine
+    container_name: http
+    restart: unless-stopped
+    depends_on:
+      - script
+      - data
+    ports:
+      - "8080:80"
+    volumes:
+      - ../etape2/config/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ../etape2/src:/app:ro
+    networks:
+      - tp-net
+
+networks:
+  tp-net:
+    driver: bridge
+
+
